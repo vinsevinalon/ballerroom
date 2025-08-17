@@ -1,0 +1,424 @@
+/**
+ * Desktop-specific CSS for Hoop Shot Master
+ * Optimized for mouse interactions and larger screens
+ */
+
+/* Desktop-specific styles */
+@media (min-width: 769px) {
+    body {
+        cursor: default;
+    }
+
+    /* Desktop game container */
+    .game-container {
+        padding: 20px;
+    }
+
+    /* Desktop loading screen */
+    .loading-screen h2 {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .loading-spinner {
+        width: 80px;
+        height: 80px;
+        border-width: 6px;
+    }
+
+    .loading-progress {
+        width: 300px;
+        height: 10px;
+    }
+
+    /* Desktop menu styling */
+    .menu-content {
+        max-width: 500px;
+        padding: 40px;
+    }
+
+    .game-title {
+        font-size: 4rem;
+        margin-bottom: 50px;
+    }
+
+    .menu-btn {
+        padding: 18px 40px;
+        font-size: 1.3rem;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .menu-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(255, 140, 66, 0.4);
+        background: linear-gradient(135deg, #ff7a2e, #ffb03a);
+    }
+
+    .menu-btn:active {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 12px rgba(255, 140, 66, 0.3);
+    }
+
+    .menu-btn.primary:hover {
+        background: linear-gradient(135deg, #ff5722, #ff7a2e);
+        box-shadow: 0 10px 20px rgba(255, 87, 34, 0.4);
+    }
+
+    /* Desktop instructions layout */
+    .instructions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin: 40px 0;
+    }
+
+    .instruction-item {
+        padding: 20px;
+    }
+
+    .instruction-item h3 {
+        font-size: 1.2rem;
+        margin-bottom: 10px;
+    }
+
+    .instruction-item p {
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    /* Desktop settings layout */
+    .settings {
+        margin: 40px 0;
+    }
+
+    .setting-item {
+        padding: 20px;
+        margin-bottom: 15px;
+        transition: background-color 0.2s ease;
+    }
+
+    .setting-item:hover {
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .setting-item label {
+        font-size: 1.1rem;
+        cursor: pointer;
+    }
+
+    .setting-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+
+    .setting-item input[type="checkbox"]:hover {
+        transform: scale(1.1);
+    }
+
+    .setting-item select {
+        padding: 10px 15px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        min-width: 120px;
+    }
+
+    .setting-item select:hover {
+        background: rgba(255, 255, 255, 1);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Desktop game canvas */
+    .game-canvas {
+        max-width: 1200px;
+        max-height: 800px;
+        width: 90vw;
+        height: 70vh;
+        cursor: crosshair;
+        transition: all 0.3s ease;
+    }
+
+    .game-canvas:hover {
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Desktop UI layout */
+    .ui-top {
+        top: 30px;
+        left: 30px;
+        right: 30px;
+    }
+
+    .score-display,
+    .level-display {
+        padding: 12px 20px;
+        font-size: 1.2rem;
+        transition: all 0.2s ease;
+    }
+
+    .score-display:hover,
+    .level-display:hover {
+        background: rgba(0, 0, 0, 0.8);
+        transform: scale(1.05);
+    }
+
+    .pause-btn {
+        font-size: 1.8rem;
+        padding: 12px 16px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .pause-btn:hover {
+        background: rgba(0, 0, 0, 0.9);
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .ui-bottom {
+        bottom: 30px;
+        left: 30px;
+        right: 30px;
+    }
+
+    /* Desktop power meter */
+    .power-meter {
+        padding: 15px 25px;
+        transition: all 0.2s ease;
+    }
+
+    .power-meter:not(.hidden) {
+        transform: translateY(0);
+    }
+
+    .power-bar {
+        width: 200px;
+        height: 12px;
+        transition: all 0.2s ease;
+    }
+
+    .power-meter:hover .power-bar {
+        height: 14px;
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+    }
+
+    .power-label {
+        font-size: 1rem;
+        transition: color 0.2s ease;
+    }
+
+    .power-meter:hover .power-label {
+        color: #ff8c42;
+    }
+
+    /* Desktop trajectory line */
+    .trajectory-line {
+        width: 3px;
+        transition: all 0.1s ease;
+        box-shadow: 0 0 6px rgba(255, 140, 66, 0.8);
+    }
+
+    /* Desktop final score screen */
+    .final-score {
+        margin: 40px 0;
+        padding: 30px;
+        transition: all 0.2s ease;
+    }
+
+    .final-score:hover {
+        background: rgba(255, 255, 255, 0.15);
+        transform: scale(1.02);
+    }
+
+    .final-score p {
+        font-size: 1.4rem;
+        margin-bottom: 15px;
+    }
+
+    /* Keyboard navigation support */
+    .menu-btn:focus,
+    .pause-btn:focus,
+    .setting-item input:focus,
+    .setting-item select:focus {
+        outline: 2px solid #ff8c42;
+        outline-offset: 2px;
+    }
+
+    /* Desktop-specific animations */
+    .menu-screen {
+        animation-duration: 0.4s;
+    }
+
+    .fade-in {
+        animation: desktopFadeIn 0.4s ease forwards;
+    }
+
+    .fade-out {
+        animation: desktopFadeOut 0.4s ease forwards;
+    }
+
+    @keyframes desktopFadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    @keyframes desktopFadeOut {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-30px) scale(0.95);
+        }
+    }
+}
+
+/* Large desktop screens */
+@media (min-width: 1200px) {
+    .game-title {
+        font-size: 5rem;
+        margin-bottom: 60px;
+    }
+
+    .menu-content {
+        max-width: 600px;
+        padding: 50px;
+    }
+
+    .menu-btn {
+        padding: 20px 50px;
+        font-size: 1.4rem;
+    }
+
+    .game-canvas {
+        max-width: 1400px;
+        max-height: 900px;
+    }
+
+    .instructions {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 30px;
+    }
+
+    .instruction-item {
+        padding: 25px;
+    }
+
+    .instruction-item h3 {
+        font-size: 1.3rem;
+    }
+
+    .power-bar {
+        width: 250px;
+        height: 14px;
+    }
+
+    .trajectory-line {
+        width: 4px;
+    }
+}
+
+/* Ultra-wide desktop screens */
+@media (min-width: 1600px) {
+    .game-container {
+        padding: 40px;
+    }
+
+    .game-canvas {
+        max-width: 1600px;
+        max-height: 1000px;
+    }
+
+    .ui-top {
+        top: 40px;
+        left: 40px;
+        right: 40px;
+    }
+
+    .ui-bottom {
+        bottom: 40px;
+        left: 40px;
+        right: 40px;
+    }
+
+    .score-display,
+    .level-display {
+        padding: 15px 25px;
+        font-size: 1.3rem;
+    }
+
+    .pause-btn {
+        font-size: 2rem;
+        padding: 15px 20px;
+    }
+}
+
+/* High DPI desktop displays */
+@media (min-width: 769px) and (-webkit-min-device-pixel-ratio: 2) {
+    .trajectory-line {
+        width: 4px;
+        box-shadow: 0 0 8px rgba(255, 140, 66, 0.8);
+    }
+
+    .power-fill {
+        border-radius: 7px;
+    }
+
+    .loading-spinner {
+        border-width: 8px;
+    }
+}
+
+/* Reduced motion preferences for desktop */
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+    .menu-btn:hover,
+    .pause-btn:hover,
+    .score-display:hover,
+    .level-display:hover {
+        transform: none;
+    }
+
+    .final-score:hover {
+        transform: none;
+    }
+
+    .power-meter:hover .power-bar {
+        height: 12px;
+        box-shadow: none;
+    }
+}
+
+/* Desktop keyboard shortcuts info */
+.keyboard-shortcuts {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.keyboard-shortcuts:hover {
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    .keyboard-shortcuts {
+        display: none;
+    }
+}

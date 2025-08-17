@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BallerRoom - Basketball Game</title>
+    <meta name="description" content="Basketball shooting game with realistic physics">
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1a1a1a;
+            color: white;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 50%, #1a472a 100%);
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .screen.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+            background: linear-gradient(45deg, #ff8c42, #ffa726, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from { filter: drop-shadow(0 0 10px rgba(255, 140, 66, 0.5)); }
+            to { filter: drop-shadow(0 0 20px rgba(255, 140, 66, 0.8)); }
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .loading-container {
+            width: min(400px, 80vw);
+            text-align: center;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            margin: 30px 0;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ffa726, #4CAF50);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.6);
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .menu-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s ease;
+            min-width: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .menu-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .menu-btn.primary {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        .menu-btn.primary:hover {
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.6);
+        }
+
+        .instructions {
+            max-width: min(600px, 90vw);
+            text-align: left;
+            line-height: 1.8;
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+        }
+
+        .instructions h3 {
+            color: #ffa726;
+            margin: 20px 0 10px 0;
+            font-size: clamp(1.1rem, 3vw, 1.3rem);
+        }
+
+        .settings {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: min(400px, 90vw);
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: clamp(0.9rem, 2.5vw, 1rem);
+        }
+
+        .setting-item input, .setting-item select {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            color: white;
+            font-size: inherit;
+        }
+
+        #gameCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                #87CEEB 0%,     /* Sky blue at top */
+                #B0E0E6 30%,    /* Light blue */
+                #F0F8FF 60%,    /* Alice blue horizon */
+                #D2B48C 60%,    /* Tan court floor */
+                #8B4513 100%);  /* Darker brown floor */
+            z-index: 500;
+            cursor: crosshair;
+        }
+
+        #gameCanvas.hidden {
+            display: none;
+        }
+
+        .game-ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 600;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .game-ui.hidden {
+            display: none;
+        }
+
+        .score-display {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: bold;
+        }
+
+        .pause-btn {
+            background: rgba(255, 107, 107, 0.8);
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: clamp(0.9rem, 2.5vw, 1rem);
+        }
+
+        .power-meter {
+            position: fixed;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(300px, 80vw);
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            z-index: 700;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .power-meter.hidden {
+            display: none;
+        }
+
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #ffa726, #ff6b6b);
+            border-radius: 8px;
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        .wind-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 700;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .wind-indicator.hidden {
+            display: none;
+        }
+
+        .wind-label {
+            font-size: clamp(0.8rem, 2vw, 1rem);
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        .wind-arrow {
+            font-size: clamp(1.2rem, 4vw, 1.5rem);
+            margin: 5px 0;
+            transition: transform 0.3s ease;
+            display: inline-block;
+        }
+
+        .wind-strength {
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .trajectory-line {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            height: 2px;
+            transform-origin: left center;
+            z-index: 550;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .menu-buttons {
+                gap: 20px;
+            }
+            
+            .instructions {
+                font-size: 1rem;
+                padding: 0 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="screen">
+        <div class="loading-container">
+            <h1 class="game-title">🏀 BallerRoom</h1>
+            <p class="subtitle">Basketball Shooting Game</p>
+            <div class="loading-bar">
+                <div id="loadingBar" class="loading-progress"></div>
+            </div>
+            <p id="loadingText">Initializing game...</p>
+        </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="mainMenu" class="screen hidden">
+        <h1 class="game-title">🏀 BallerRoom</h1>
+        <p class="subtitle">Master the Perfect Shot</p>
+        <div class="menu-buttons">
+            <button class="menu-btn primary" onclick="startGame()">🎮 Play Game</button>
+            <button class="menu-btn" onclick="showInstructions()">📖 How to Play</button>
+            <button class="menu-btn" onclick="showSettings()">⚙️ Settings</button>
+        </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="instructionsScreen" class="screen hidden">
+        <h1 class="game-title">How to Play</h1>
+        <div class="instructions">
+            <h3>🎯 Objective</h3>
+            <p>Score as many baskets as possible to earn points and advance through levels. Each level increases the difficulty with moving hoops and wind effects.</p>
+            
+            <h3>🖱️ Desktop Controls</h3>
+            <p>• <strong>Aim:</strong> Move your mouse to aim the shot<br>
+            • <strong>Power:</strong> Hold down mouse button to charge power<br>
+            • <strong>Shoot:</strong> Release mouse button to shoot</p>
+            
+            <h3>📱 Mobile Controls</h3>
+            <p>• <strong>Aim:</strong> Touch and drag to aim<br>
+            • <strong>Power:</strong> Hold touch to charge power<br>
+            • <strong>Shoot:</strong> Release to shoot</p>
+            
+            <h3>🏆 Scoring</h3>
+            <p>• Perfect shot (nothing but net): 3 points<br>
+            • Clean basket: 2 points<br>
+            • Bounce shot: 1 point</p>
+        </div>
+        <button class="menu-btn" onclick="showMainMenu()">Back to Menu</button>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settingsScreen" class="screen hidden">
+        <h1 class="game-title">Settings</h1>
+        <div class="settings">
+            <div class="setting-item">
+                <label>Sound Effects</label>
+                <input type="checkbox" id="soundEnabled" checked>
+            </div>
+            <div class="setting-item">
+                <label>Background Music</label>
+                <input type="checkbox" id="musicEnabled" checked>
+            </div>
+            <div class="setting-item">
+                <label>Vibration (Mobile)</label>
+                <input type="checkbox" id="vibrationEnabled" checked>
+            </div>
+            <div class="setting-item">
+                <label>Graphics Quality</label>
+                <select id="qualitySelect">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+        </div>
+        <button class="menu-btn" onclick="showMainMenu()">Back to Menu</button>
+    </div>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" class="hidden"></canvas>
+    
+    <!-- Game UI -->
+    <div id="gameUI" class="game-ui hidden">
+        <div class="score-display">
+            <div>Score: <span id="scoreValue">0</span></div>
+            <div>Level: <span id="levelValue">1</span></div>
+            <div>Shots: <span id="shotsValue">0</span></div>
+        </div>
+        <button class="pause-btn" onclick="pauseGame()">⏸ Pause</button>
+    </div>
+
+    <!-- Power Meter -->
+    <div id="powerMeter" class="power-meter hidden">
+        <div id="powerFill" class="power-fill"></div>
+    </div>
+
+    <!-- Wind Indicator (Paper Toss style) -->
+    <div id="windIndicator" class="wind-indicator hidden">
+        <div class="wind-label">Wind</div>
+        <div class="wind-arrow" id="windArrow">➤</div>
+        <div class="wind-strength" id="windStrength">Calm</div>
+    </div>
+
+    <script>
+        // Game state
+        let gameState = {
+            currentScreen: 'loading',
+            score: 0,
+            level: 1,
+            shots: 0,
+            hits: 0,
+            isPlaying: false,
+            isPaused: false,
+            power: 0,
+            isCharging: false,
+            ballPosition: { x: 0, y: 0 },
+            ballVelocity: { x: 0, y: 0 },
+            hoopPosition: { x: 0, y: 0 },
+            wind: { strength: 0, direction: 1 }, // Paper Toss wind mechanics
+            distance: 3, // Distance to hoop (Paper Toss style)
+            trajectoryPoints: [],
+            ballInFlight: false,
+            settings: {
+                sound: true,
+                music: true,
+                vibration: true,
+                quality: 'medium'
+            }
+        };
+
+        // Game elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationFrame;
+
+        // Utility functions
+        function log(message) {
+            console.log(`BallerRoom: ${message}`);
+        }
+
+        function showScreen(screenId) {
+            log(`Showing screen: ${screenId}`);
+            
+            // Hide all screens
+            const screens = ['loadingScreen', 'mainMenu', 'instructionsScreen', 'settingsScreen'];
+            screens.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) element.classList.add('hidden');
+            });
+            
+            // Hide game elements
+            document.getElementById('gameCanvas').classList.add('hidden');
+            document.getElementById('gameUI').classList.add('hidden');
+            document.getElementById('powerMeter').classList.add('hidden');
+            
+            // Show target screen
+            const target = document.getElementById(screenId);
+            if (target) {
+                target.classList.remove('hidden');
+                gameState.currentScreen = screenId;
+            }
+        }
+
+        // Menu functions
+        function showMainMenu() {
+            showScreen('mainMenu');
+        }
+
+        function showInstructions() {
+            showScreen('instructionsScreen');
+        }
+
+        function showSettings() {
+            showScreen('settingsScreen');
+        }
+
+        function startGame() {
+            log('Starting game...');
+            
+            // Hide all screens
+            const screens = ['loadingScreen', 'mainMenu', 'instructionsScreen', 'settingsScreen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            
+            // Show game elements
+            document.getElementById('gameCanvas').classList.remove('hidden');
+            document.getElementById('gameUI').classList.remove('hidden');
+            document.getElementById('powerMeter').classList.remove('hidden');
+            document.getElementById('windIndicator').classList.remove('hidden');
+            
+            gameState.currentScreen = 'game';
+            gameState.isPlaying = true;
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.shots = 0;
+            gameState.hits = 0;
+            
+            initializeGame();
+        }
+
+        function pauseGame() {
+            log('Game paused');
+            gameState.isPlaying = false;
+            gameState.isPaused = true;
+            showMainMenu();
+        }
+
+        // Game initialization
+        function initializeGame() {
+            // Set canvas size
+            resizeCanvas();
+            
+            // Initialize game objects
+            resetGame();
+            
+            // Start game loop
+            gameLoop();
+            
+            log('Game initialized successfully');
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Update game object positions for Paper Toss perspective
+            // Hoop is in the distance, centered horizontally
+            gameState.hoopPosition = {
+                x: canvas.width * 0.5,
+                y: canvas.height * 0.25
+            };
+            
+            // Ball starts at bottom center (player position)
+            gameState.ballPosition = {
+                x: canvas.width * 0.5,
+                y: canvas.height * 0.85
+            };
+        }
+
+        function resetGame() {
+            // Reset ball to player position (Paper Toss style)
+            gameState.ballPosition = {
+                x: canvas.width * 0.5,
+                y: canvas.height * 0.85
+            };
+            gameState.ballVelocity = { x: 0, y: 0 };
+            gameState.power = 0;
+            gameState.isCharging = false;
+            
+            // Generate new wind for this shot
+            generateWind();
+            
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('scoreValue').textContent = gameState.score;
+            document.getElementById('levelValue').textContent = gameState.level;
+            document.getElementById('shotsValue').textContent = gameState.shots;
+            
+            // Update wind indicator
+            updateWindIndicator();
+        }
+
+        function generateWind() {
+            // Generate random wind strength and direction (Paper Toss style)
+            gameState.wind.strength = Math.random() * 2 - 1; // -1 to 1
+            gameState.wind.direction = Math.random() * 360; // 0 to 360 degrees
+            
+            // Calculate distance effect (stronger wind at greater distances)
+            const distance = Math.sqrt(
+                Math.pow(gameState.hoopPosition.x - gameState.ballPosition.x, 2) +
+                Math.pow(gameState.hoopPosition.y - gameState.ballPosition.y, 2)
+            );
+            gameState.wind.distance = distance / canvas.width; // Normalize to 0-1
+        }
+
+        function updateWindIndicator() {
+            const indicator = document.getElementById('windIndicator');
+            const arrow = indicator.querySelector('.wind-arrow');
+            const label = indicator.querySelector('.wind-label');
+            const strength = indicator.querySelector('.wind-strength');
+            
+            // Update wind direction arrow
+            arrow.style.transform = `rotate(${gameState.wind.direction}deg)`;
+            
+            // Update wind strength display
+            const windStrength = Math.abs(gameState.wind.strength);
+            strength.textContent = windStrength.toFixed(1);
+            
+            // Update wind direction label
+            if (gameState.wind.strength > 0.3) {
+                label.textContent = 'Right';
+            } else if (gameState.wind.strength < -0.3) {
+                label.textContent = 'Left';
+            } else {
+                label.textContent = 'Calm';
+            }
+        }
+
+        // Game physics and rendering
+        function gameLoop() {
+            if (!gameState.isPlaying) return;
+            
+            // Update physics
+            updatePhysics();
+            
+            // Render frame
+            render();
+            
+            // Continue loop
+            animationFrame = requestAnimationFrame(gameLoop);
+        }
+
+        function updatePhysics() {
+            // Update ball position if moving
+            if (gameState.ballVelocity.x !== 0 || gameState.ballVelocity.y !== 0) {
+                // Apply wind effect to ball movement (Paper Toss style)
+                const windEffect = gameState.wind.strength * 0.02; // Adjust wind strength
+                gameState.ballVelocity.x += windEffect;
+                
+                gameState.ballPosition.x += gameState.ballVelocity.x;
+                gameState.ballPosition.y += gameState.ballVelocity.y;
+                
+                // Apply gravity
+                gameState.ballVelocity.y += 0.5;
+                
+                // Apply air resistance
+                gameState.ballVelocity.x *= 0.995;
+                
+                // Check boundaries
+                if (gameState.ballPosition.x < 0 || gameState.ballPosition.x > canvas.width ||
+                    gameState.ballPosition.y > canvas.height) {
+                    resetGame();
+                }
+                
+                // Check hoop collision (simplified)
+                const hoopDistance = Math.sqrt(
+                    Math.pow(gameState.ballPosition.x - gameState.hoopPosition.x, 2) +
+                    Math.pow(gameState.ballPosition.y - gameState.hoopPosition.y, 2)
+                );
+                
+                if (hoopDistance < 35 && gameState.ballVelocity.y > 0) {
+                    // Score!
+                    gameState.score += 2;
+                    gameState.hits++;
+                    
+                    // Vibration feedback on mobile
+                    if (gameState.settings.vibration && navigator.vibrate) {
+                        navigator.vibrate(200);
+                    }
+                    
+                    // Check level progression
+                    if (gameState.hits % 5 === 0) {
+                        gameState.level++;
+                    }
+                    
+                    resetGame();
+                }
+            }
+        }
+
+        function render() {
+            // Clear canvas with Paper Toss perspective background
+            // Sky gradient at top
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB'); // Sky blue
+            gradient.addColorStop(0.6, '#DEB887'); // Burlywood
+            gradient.addColorStop(1, '#8B4513'); // Saddle brown (floor)
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw depth lines to show perspective
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            
+            // Perspective lines converging to hoop
+            for (let i = 0; i < 5; i++) {
+                const startX = (canvas.width / 6) * (i + 1);
+                ctx.beginPath();
+                ctx.moveTo(startX, canvas.height);
+                ctx.lineTo(gameState.hoopPosition.x, gameState.hoopPosition.y);
+                ctx.stroke();
+            }
+            
+            // Draw wind effect particles
+            drawWindParticles();
+            
+            // Draw hoop
+            drawHoop();
+            
+            // Draw ball
+            drawBall();
+            
+            // Draw trajectory if aiming
+            if (gameState.isCharging) {
+                drawTrajectory();
+            }
+        }
+
+        function drawWindParticles() {
+            // Draw floating particles to show wind effect
+            const time = Date.now() * 0.001;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+            
+            for (let i = 0; i < 15; i++) {
+                const x = (canvas.width / 15) * i + Math.sin(time + i) * gameState.wind.strength * 20;
+                const y = (canvas.height * 0.3) + Math.sin(time * 0.7 + i) * 30;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawHoop() {
+            const hoop = gameState.hoopPosition;
+            
+            // Backboard (scaled for distance perspective)
+            ctx.fillStyle = 'white';
+            ctx.fillRect(hoop.x + 20, hoop.y - 30, 8, 60);
+            
+            // Backboard rim
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(hoop.x + 20, hoop.y - 30, 8, 60);
+            
+            // Hoop rim (smaller for distance)
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(hoop.x, hoop.y, 20, 0, Math.PI);
+            ctx.stroke();
+            
+            // Net (shorter for distance)
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 5) * i;
+                const startX = hoop.x + Math.cos(angle) * 20;
+                const startY = hoop.y;
+                const endX = startX + Math.cos(angle) * 15;
+                const endY = startY + 20;
+                
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            }
+        }
+
+        function drawBall() {
+            const ball = gameState.ballPosition;
+            const radius = 12; // Slightly smaller for Paper Toss style
+            
+            // Ball shadow on ground (if ball is in air)
+            if (ball.y < canvas.height - 50) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.beginPath();
+                ctx.ellipse(ball.x, canvas.height - 20, radius * 0.6, radius * 0.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Ball
+            ctx.fillStyle = '#D2691E'; // Basketball orange
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Ball lines (basketball texture)
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            // Curved lines for basketball texture
+            ctx.arc(ball.x, ball.y, radius * 0.7, 0, Math.PI * 2);
+            ctx.moveTo(ball.x - radius, ball.y);
+            ctx.lineTo(ball.x + radius, ball.y);
+            ctx.moveTo(ball.x, ball.y - radius);
+            ctx.lineTo(ball.x, ball.y + radius);
+            ctx.stroke();
+            
+            // Ball highlight
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.beginPath();
+            ctx.arc(ball.x - 4, ball.y - 4, radius * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTrajectory() {
+            const startX = gameState.ballPosition.x;
+            const startY = gameState.ballPosition.y;
+            const power = gameState.power;
+            
+            if (power < 5) return; // Don't show trajectory for very low power
+            
+            // Use the same physics calculation as shootBall for accurate preview
+            const targetX = gameState.hoopPosition.x;
+            const targetY = gameState.hoopPosition.y;
+            const deltaX = targetX - startX;
+            const deltaY = targetY - startY;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            // Calculate trajectory points with same physics as shooting
+            const gravity = 0.5;
+            const powerScale = power / 100;
+            const time = distance * 0.02 * (1 + powerScale);
+            const velocityX = deltaX / time;
+            const velocityY = (deltaY - 0.5 * gravity * time * time) / time;
+            const finalPowerMultiplier = 0.8 + (powerScale * 1.2);
+            
+            let currentVx = velocityX * finalPowerMultiplier;
+            const initialVy = velocityY * finalPowerMultiplier;
+            
+            const points = [];
+            for (let t = 0; t < 150; t += 3) {
+                // Apply wind effect over time
+                const windEffect = gameState.wind.strength * 0.02;
+                currentVx += windEffect * 0.1;
+                
+                const x = startX + currentVx * t * 0.1;
+                const y = startY + initialVy * t * 0.1 + 0.5 * gravity * t * t * 0.01;
+                
+                if (y > canvas.height || x < 0 || x > canvas.width) break;
+                points.push({ x, y });
+            }
+            
+            // Draw trajectory line with wind curve
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 4]);
+            ctx.beginPath();
+            
+            for (let i = 0; i < points.length; i++) {
+                if (i === 0) {
+                    ctx.moveTo(points[i].x, points[i].y);
+                } else {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Draw wind effect indicator on trajectory
+            if (Math.abs(gameState.wind.strength) > 0.1) {
+                ctx.fillStyle = gameState.wind.strength > 0 ? 'rgba(255, 100, 100, 0.6)' : 'rgba(100, 100, 255, 0.6)';
+                const midPoint = points[Math.floor(points.length / 2)];
+                if (midPoint) {
+                    ctx.beginPath();
+                    ctx.arc(midPoint.x, midPoint.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Input handling
+        let mousePos = { x: 0, y: 0 };
+        let isMouseDown = false;
+
+        function updateMousePosition(e) {
+            const rect = canvas.getBoundingClientRect();
+            mousePos.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+            mousePos.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', (e) => {
+            if (!gameState.isPlaying) return;
+            
+            updateMousePosition(e);
+            isMouseDown = true;
+            gameState.isCharging = true;
+            gameState.power = 0;
+            
+            // Start charging power
+            const chargeInterval = setInterval(() => {
+                if (!gameState.isCharging) {
+                    clearInterval(chargeInterval);
+                    return;
+                }
+                
+                gameState.power = Math.min(gameState.power + 2, 100);
+                document.getElementById('powerFill').style.width = gameState.power + '%';
+            }, 50);
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (!gameState.isPlaying || !isMouseDown) return;
+            
+            isMouseDown = false;
+            gameState.isCharging = false;
+            
+            // Shoot ball
+            shootBall();
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameState.isPlaying) return;
+            updateMousePosition(e);
+        });
+
+        // Touch events for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!gameState.isPlaying) return;
+            
+            const touch = e.touches[0];
+            updateMousePosition(touch);
+            isMouseDown = true;
+            gameState.isCharging = true;
+            gameState.power = 0;
+            
+            // Start charging power
+            const chargeInterval = setInterval(() => {
+                if (!gameState.isCharging) {
+                    clearInterval(chargeInterval);
+                    return;
+                }
+                
+                gameState.power = Math.min(gameState.power + 2, 100);
+                document.getElementById('powerFill').style.width = gameState.power + '%';
+            }, 50);
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (!gameState.isPlaying || !isMouseDown) return;
+            
+            isMouseDown = false;
+            gameState.isCharging = false;
+            
+            // Shoot ball
+            shootBall();
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!gameState.isPlaying) return;
+            
+            const touch = e.touches[0];
+            updateMousePosition(touch);
+        });
+
+        function shootBall() {
+            if (gameState.power < 5) return; // Minimum power required
+            
+            const startX = gameState.ballPosition.x;
+            const startY = gameState.ballPosition.y;
+            const targetX = gameState.hoopPosition.x;
+            const targetY = gameState.hoopPosition.y;
+            
+            // Calculate proper trajectory physics for basketball shooting
+            const deltaX = targetX - startX;
+            const deltaY = targetY - startY;
+            const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            
+            // Use proper physics calculation for projectile motion
+            const gravity = 0.5;
+            const powerScale = gameState.power / 100; // Convert power to 0-1 scale
+            
+            // Calculate required velocity for trajectory (accounting for arc)
+            const time = distance * 0.02 * (1 + powerScale); // Flight time based on distance and power
+            const velocityX = deltaX / time;
+            const velocityY = (deltaY - 0.5 * gravity * time * time) / time;
+            
+            // Apply power scaling
+            const finalPowerMultiplier = 0.8 + (powerScale * 1.2); // Range from 0.8 to 2.0
+            
+            gameState.ballVelocity.x = velocityX * finalPowerMultiplier;
+            gameState.ballVelocity.y = velocityY * finalPowerMultiplier;
+            
+            // Apply slight random variation for realism
+            const variation = 0.3;
+            gameState.ballVelocity.x += (Math.random() - 0.5) * variation;
+            gameState.ballVelocity.y += (Math.random() - 0.5) * variation;
+            
+            gameState.shots++;
+            gameState.power = 0;
+            document.getElementById('powerFill').style.width = '0%';
+            
+            updateUI();
+        }
+
+        // Loading simulation
+        function simulateLoading() {
+            log('Starting loading simulation...');
+            const loadingBar = document.getElementById('loadingBar');
+            const loadingText = document.getElementById('loadingText');
+            let progress = 0;
+            
+            const loadingSteps = [
+                'Loading game assets...',
+                'Initializing physics engine...',
+                'Setting up controls...',
+                'Preparing basketball court...',
+                'Almost ready...',
+                'Welcome to BallerRoom!'
+            ];
+            
+            const loadingInterval = setInterval(() => {
+                progress += Math.random() * 15 + 10;
+                if (progress > 100) progress = 100;
+                
+                loadingBar.style.width = progress + '%';
+                
+                const stepIndex = Math.floor((progress / 100) * (loadingSteps.length - 1));
+                loadingText.textContent = loadingSteps[stepIndex];
+                
+                if (progress >= 100) {
+                    clearInterval(loadingInterval);
+                    setTimeout(() => {
+                        log('Loading complete - transitioning to main menu');
+                        showMainMenu();
+                    }, 1000);
+                }
+            }, 300);
+        }
+
+        // Window resize handler
+        window.addEventListener('resize', () => {
+            if (gameState.currentScreen === 'game') {
+                resizeCanvas();
+            }
+        });
+
+        // Settings handlers
+        document.getElementById('soundEnabled').addEventListener('change', (e) => {
+            gameState.settings.sound = e.target.checked;
+        });
+
+        document.getElementById('musicEnabled').addEventListener('change', (e) => {
+            gameState.settings.music = e.target.checked;
+        });
+
+        document.getElementById('vibrationEnabled').addEventListener('change', (e) => {
+            gameState.settings.vibration = e.target.checked;
+        });
+
+        document.getElementById('qualitySelect').addEventListener('change', (e) => {
+            gameState.settings.quality = e.target.value;
+        });
+
+        // Initialize game when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            log('BallerRoom loaded successfully');
+            log('Starting loading sequence...');
+            simulateLoading();
+        });
+
+        // Prevent context menu on canvas
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        log('BallerRoom script initialized');
+    </script>
+</body>
+</html>

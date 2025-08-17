@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Toss Basketball 3D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #gameCanvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* UI Overlay */
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ui-item {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+
+        .power-meter {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            border: 2px solid white;
+            overflow: hidden;
+        }
+
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #FFC107, #F44336);
+            width: 0%;
+            transition: width 0.1s ease;
+        }
+
+        .wind-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .wind-arrow {
+            font-size: 24px;
+            margin: 5px 0;
+            transition: transform 0.3s ease;
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 1000;
+        }
+
+        .loading-text {
+            font-size: 24px;
+            margin: 20px 0;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #2196F3);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .game-ui {
+                top: 10px;
+                left: 10px;
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .wind-indicator {
+                top: 10px;
+                right: 10px;
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .power-meter {
+                bottom: 30px;
+                width: 150px;
+            }
+
+            .instructions {
+                bottom: 80px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Loading Screen -->
+        <div id="loadingScreen" class="loading-screen">
+            <h1>Paper Toss Basketball 3D</h1>
+            <div class="loading-text">Loading 3D Environment...</div>
+            <div class="loading-bar">
+                <div id="loadingProgress" class="loading-progress"></div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- UI Overlay -->
+        <div class="ui-overlay">
+            <!-- Game Stats -->
+            <div class="game-ui">
+                <div class="ui-item">Score: <span id="scoreValue">0</span></div>
+                <div class="ui-item">Level: <span id="levelValue">1</span></div>
+                <div class="ui-item">Shots: <span id="shotsValue">0</span></div>
+                <div class="ui-item">Accuracy: <span id="accuracyValue">0%</span></div>
+            </div>
+
+            <!-- Wind Indicator -->
+            <div class="wind-indicator">
+                <div class="wind-arrow" id="windArrow">🡹</div>
+                <div id="windLabel">Calm</div>
+                <div>Speed: <span id="windSpeed">0.0</span></div>
+            </div>
+
+            <!-- Power Meter -->
+            <div class="power-meter">
+                <div id="powerFill" class="power-fill"></div>
+            </div>
+
+            <!-- Instructions -->
+            <div class="instructions">
+                Hold and drag to aim • Release to shoot
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js Local -->
+    <script src="./three.min.js"></script>
+    
+    <script>
+        // Advanced physics implementation with proper collision detection
+        class AdvancedPhysics {
+            constructor() {
+                this.gravity = -9.82;
+                this.objects = [];
+                this.colliders = [];
+            }
+            
+            addBody(body) {
+                this.objects.push(body);
+            }
+            
+            addCollider(collider) {
+                this.colliders.push(collider);
+            }
+            
+            // Check collision between sphere and box
+            checkSphereBoxCollision(sphere, box) {
+                const dx = Math.max(box.min.x - sphere.position.x, 0, sphere.position.x - box.max.x);
+                const dy = Math.max(box.min.y - sphere.position.y, 0, sphere.position.y - box.max.y);
+                const dz = Math.max(box.min.z - sphere.position.z, 0, sphere.position.z - box.max.z);
+                return (dx * dx + dy * dy + dz * dz) <= (sphere.radius * sphere.radius);
+            }
+            
+            // Check collision between sphere and rim (torus)
+            checkSphereRimCollision(sphere, rim) {
+                const distanceToCenter = Math.sqrt(
+                    (sphere.position.x - rim.position.x) ** 2 + 
+                    (sphere.position.z - rim.position.z) ** 2
+                );
+                const rimRadius = rim.radius;
+                const heightDiff = Math.abs(sphere.position.y - rim.position.y);
+                
+                // Check if ball is at rim height and within rim area
+                return heightDiff < 0.15 && 
+                       distanceToCenter <= (rimRadius + sphere.radius) && 
+                       distanceToCenter >= (rimRadius - sphere.radius);
+            }
+            
+            step(deltaTime) {
+                this.objects.forEach(obj => {
+                    if (obj.mass > 0) {
+                        // Apply gravity
+                        obj.velocity.y += this.gravity * deltaTime;
+                        
+                        // Calculate new position
+                        const newPosition = obj.position.clone().add(obj.velocity.clone().multiplyScalar(deltaTime));
+                        
+                        // Check collisions with all colliders
+                        let collision = false;
+                        
+                        this.colliders.forEach(collider => {
+                            const testSphere = { position: newPosition, radius: obj.radius };
+                            
+                            if (collider.type === 'backboard') {
+                                if (this.checkSphereBoxCollision(testSphere, collider)) {
+                                    collision = true;
+                                    
+                                    // Backboard collision - reflect velocity based on collision direction
+                                    const ballCenter = newPosition;
+                                    const backboardCenter = new THREE.Vector3(
+                                        (collider.min.x + collider.max.x) / 2,
+                                        (collider.min.y + collider.max.y) / 2,
+                                        (collider.min.z + collider.max.z) / 2
+                                    );
+                                    
+                                    // Determine collision direction
+                                    if (Math.abs(ballCenter.z - backboardCenter.z) > Math.abs(ballCenter.x - backboardCenter.x)) {
+                                        // Z collision (front/back)
+                                        obj.velocity.z = -obj.velocity.z * 0.7;
+                                        if (ballCenter.z > backboardCenter.z) {
+                                            newPosition.z = collider.max.z + obj.radius;
+                                        } else {
+                                            newPosition.z = collider.min.z - obj.radius;
+                                        }
+                                    } else {
+                                        // X collision (sides)
+                                        obj.velocity.x = -obj.velocity.x * 0.7;
+                                        if (ballCenter.x > backboardCenter.x) {
+                                            newPosition.x = collider.max.x + obj.radius;
+                                        } else {
+                                            newPosition.x = collider.min.x - obj.radius;
+                                        }
+                                    }
+                                    
+                                    // Add some randomness for realistic bounce
+                                    obj.velocity.x += (Math.random() - 0.5) * 0.5;
+                                    obj.velocity.y *= 0.9; // Slight energy loss
+                                }
+                            }
+                            
+                            if (collider.type === 'rim') {
+                                if (this.checkSphereRimCollision(testSphere, collider)) {
+                                    collision = true;
+                                    
+                                    // Enhanced rim collision - bounce off rim
+                                    const rimCenter = collider.position;
+                                    const ballToRim = newPosition.clone().sub(rimCenter);
+                                    const distance2D = Math.sqrt(ballToRim.x * ballToRim.x + ballToRim.z * ballToRim.z);
+                                    
+                                    if (distance2D > 0.01) { // Prevent division by zero
+                                        ballToRim.x /= distance2D;
+                                        ballToRim.z /= distance2D;
+                                        
+                                        // Reflect velocity based on rim collision
+                                        const dotProduct = obj.velocity.x * ballToRim.x + obj.velocity.z * ballToRim.z;
+                                        obj.velocity.x -= 2 * dotProduct * ballToRim.x * 0.6;
+                                        obj.velocity.z -= 2 * dotProduct * ballToRim.z * 0.6;
+                                        obj.velocity.y = Math.abs(obj.velocity.y) * 0.4; // Bounce up slightly
+                                        
+                                        // Position ball outside rim
+                                        const pushDistance = collider.radius + obj.radius + 0.02;
+                                        newPosition.x = rimCenter.x + ballToRim.x * pushDistance;
+                                        newPosition.z = rimCenter.z + ballToRim.z * pushDistance;
+                                    }
+                                }
+                            }
+                        });
+                        
+                        // Update position
+                        obj.position.copy(newPosition);
+                        
+                        // Check for scoring (ball going through hoop from above)
+                        const rimPosition = new THREE.Vector3(0, 3.05, 0.2);
+                        const distanceToRim = Math.sqrt(
+                            (obj.position.x - rimPosition.x) ** 2 + 
+                            (obj.position.z - rimPosition.z) ** 2
+                        );
+                        
+                        // Score detection: ball passes through rim area from above
+                        if (obj.position.y < 3.05 && obj.position.y > 2.8 && 
+                            distanceToRim < 0.23 && obj.velocity.y < 0 && 
+                            !obj.hasScored) {
+                            gameState.score++;
+                            obj.hasScored = true;
+                            
+                            // Visual feedback
+                            console.log("SCORE! Total: " + gameState.score);
+                            
+                            // Update score display
+                            const scoreElement = document.getElementById('scoreValue');
+                            if (scoreElement) {
+                                scoreElement.textContent = gameState.score;
+                            }
+                        }
+                        
+                        // Reset scoring flag when ball is reset
+                        if (obj.position.y > 4 || distanceToRim > 2) {
+                            obj.hasScored = false;
+                        }
+                        
+                        // Ground collision
+                        if (obj.position.y < obj.radius) {
+                            obj.position.y = obj.radius;
+                            obj.velocity.y = Math.abs(obj.velocity.y) * 0.6; // Bounce
+                            obj.velocity.x *= 0.8; // Friction
+                            obj.velocity.z *= 0.8;
+                        }
+                        
+                        // Apply air resistance
+                        obj.velocity.multiplyScalar(0.998);
+                    }
+                });
+            }
+        }
+
+        // Game State
+        const gameState = {
+            score: 0,
+            level: 1,
+            shots: 0,
+            hits: 0,
+            power: 0,
+            isCharging: false,
+            isAiming: false,
+            wind: {
+                strength: 0,
+                direction: { x: 0, y: 0, z: 0 }
+            }
+        };
+
+        // Three.js Scene Setup
+        let scene, camera, renderer, physics;
+        let basketball, hoop, court, ballWireframe;
+        let mouse = { x: 0, y: 0 };
+        let isMouseDown = false;
+        let windParticles = [];
+
+        // Game Objects
+        let ballBody;
+
+        // Initialize the game
+        function initGame() {
+            setupThreeJS();
+            setupPhysics();
+            createEnvironment();
+            createGameObjects();
+            setupControls();
+            generateWind();
+            animate();
+            
+            // Hide loading screen
+            setTimeout(() => {
+                document.getElementById('loadingScreen').style.display = 'none';
+            }, 2000);
+        }
+
+        function setupThreeJS() {
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB); // Sky blue
+
+            // Camera (Paper Toss perspective - behind player looking forward)
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, 8); // Behind and slightly above player
+            camera.lookAt(0, 2, 0); // Looking forward toward the court center
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('gameCanvas'),
+                antialias: true 
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+        }
+
+        function setupPhysics() {
+            // Advanced physics world with collision detection
+            physics = new AdvancedPhysics();
+            
+            // Add backboard collider (very close)
+            physics.addCollider({
+                type: 'backboard',
+                min: new THREE.Vector3(-0.9, 2.2, -0.1),
+                max: new THREE.Vector3(0.9, 3.3, 0.0)
+            });
+            
+            // Add rim collider (very close)
+            physics.addCollider({
+                type: 'rim',
+                position: new THREE.Vector3(0, 3.05, 0.2),
+                radius: 0.23
+            });
+        }
+
+        function createEnvironment() {
+            // Court floor
+            const courtGeometry = new THREE.PlaneGeometry(20, 30);
+            const courtMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+            court = new THREE.Mesh(courtGeometry, courtMaterial);
+            court.rotation.x = -Math.PI / 2;
+            court.receiveShadow = true;
+            scene.add(court);
+
+            // Background mountains/buildings
+            for (let i = 0; i < 5; i++) {
+                const buildingGeometry = new THREE.BoxGeometry(
+                    Math.random() * 3 + 1,
+                    Math.random() * 8 + 3,
+                    Math.random() * 2 + 1
+                );
+                const buildingMaterial = new THREE.MeshLambertMaterial({ 
+                    color: new THREE.Color().setHSL(0.6, 0.3, 0.4 + Math.random() * 0.3)
+                });
+                const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+                building.position.set(
+                    (Math.random() - 0.5) * 30,
+                    building.geometry.parameters.height / 2,
+                    -20 - Math.random() * 10
+                );
+                scene.add(building);
+            }
+
+            // Wind particles
+            createWindParticles();
+        }
+
+        function createGameObjects() {
+            // Basketball
+            const ballGeometry = new THREE.SphereGeometry(0.25, 16, 16); // Made larger for visibility
+            const ballMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xFF6600,  // Bright orange
+                emissive: 0x221100, // Slight glow to make it more visible
+                transparent: false
+            });
+            basketball = new THREE.Mesh(ballGeometry, ballMaterial);
+            basketball.position.set(0, 1.5, 5); // In front of player, visible from camera
+            basketball.castShadow = true;
+            basketball.receiveShadow = true;
+            scene.add(basketball);
+
+            // Debug wireframe for the ball to make sure it's there
+            const wireframe = new THREE.WireframeGeometry(ballGeometry);
+            const wireframeMaterial = new THREE.LineBasicMaterial({ color: 0x00ff00 });
+            ballWireframe = new THREE.LineSegments(wireframe, wireframeMaterial);
+            ballWireframe.position.copy(basketball.position);
+            scene.add(ballWireframe);
+
+            console.log("Basketball created at position:", basketball.position);
+            console.log("Camera position:", camera.position);
+
+            // Basketball physics body (simple object)
+            ballBody = {
+                position: new THREE.Vector3(0, 1.5, 5),
+                velocity: new THREE.Vector3(0, 0, 0),
+                mass: 0.6,
+                radius: 0.25  // Match the larger ball size
+            };
+            physics.addBody(ballBody);
+
+            // Basketball hoop (in the distance)
+            const hoopGroup = new THREE.Group();
+            
+            // Rim
+            const rimGeometry = new THREE.TorusGeometry(0.23, 0.02, 8, 16);
+            const rimMaterial = new THREE.MeshLambertMaterial({ color: 0xFF4500 });
+            const rim = new THREE.Mesh(rimGeometry, rimMaterial);
+            rim.position.y = 3.05;
+            hoopGroup.add(rim);
+
+            // Backboard
+            const backboardGeometry = new THREE.PlaneGeometry(1.2, 0.9);
+            const backboardMaterial = new THREE.MeshLambertMaterial({ color: 0xFFFFFF });
+            const backboard = new THREE.Mesh(backboardGeometry, backboardMaterial);
+            backboard.position.set(0, 3.05, -0.15);
+            hoopGroup.add(backboard);
+
+            // Net (simplified)
+            const netGeometry = new THREE.CylinderGeometry(0.23, 0.20, 0.3, 8, 1, true);
+            const netMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0xFFFFFF, 
+                transparent: true, 
+                opacity: 0.6 
+            });
+            const net = new THREE.Mesh(netGeometry, netMaterial);
+            net.position.y = 2.85;
+            hoopGroup.add(net);
+
+            // Position hoop very close for easy gameplay
+            hoopGroup.position.set(0, 0, 0);
+            scene.add(hoopGroup);
+            hoop = hoopGroup;
+        }
+
+        function createWindParticles() {
+            for (let i = 0; i < 50; i++) {
+                const particleGeometry = new THREE.SphereGeometry(0.01, 4, 4);
+                const particleMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xFFFFFF, 
+                    transparent: true, 
+                    opacity: 0.6 
+                });
+                const particle = new THREE.Mesh(particleGeometry, particleMaterial);
+                particle.position.set(
+                    (Math.random() - 0.5) * 20,
+                    Math.random() * 8 + 1,
+                    Math.random() * 15 - 5
+                );
+                particle.userData = {
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.02,
+                        0,
+                        (Math.random() - 0.5) * 0.02
+                    )
+                };
+                windParticles.push(particle);
+                scene.add(particle);
+            }
+        }
+
+        function setupControls() {
+            const canvas = document.getElementById('gameCanvas');
+
+            // Mouse/Touch events
+            canvas.addEventListener('mousedown', onPointerDown);
+            canvas.addEventListener('mousemove', onPointerMove);
+            canvas.addEventListener('mouseup', onPointerUp);
+            
+            canvas.addEventListener('touchstart', onPointerDown);
+            canvas.addEventListener('touchmove', onPointerMove);
+            canvas.addEventListener('touchend', onPointerUp);
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onPointerDown(event) {
+            event.preventDefault();
+            isMouseDown = true;
+            gameState.isCharging = true;
+            gameState.power = 0;
+
+            updateMousePosition(event);
+            startPowerCharge();
+        }
+
+        function onPointerMove(event) {
+            event.preventDefault();
+            updateMousePosition(event);
+        }
+
+        function onPointerUp(event) {
+            event.preventDefault();
+            if (!isMouseDown) return;
+            
+            isMouseDown = false;
+            gameState.isCharging = false;
+            
+            if (gameState.power > 5) {
+                shootBall();
+            }
+            
+            gameState.power = 0;
+            document.getElementById('powerFill').style.width = '0%';
+        }
+
+        function updateMousePosition(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const clientX = event.clientX || (event.touches && event.touches[0].clientX);
+            const clientY = event.clientY || (event.touches && event.touches[0].clientY);
+            
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function startPowerCharge() {
+            const chargeInterval = setInterval(() => {
+                if (!gameState.isCharging) {
+                    clearInterval(chargeInterval);
+                    return;
+                }
+                
+                gameState.power = Math.min(gameState.power + 1.5, 100);
+                document.getElementById('powerFill').style.width = gameState.power + '%';
+            }, 50);
+        }
+
+        function shootBall() {
+            const power = gameState.power / 100;
+            
+            // Calculate aim direction from mouse position
+            const aimDirection = new THREE.Vector3(mouse.x * 0.5, mouse.y * 0.3 + 0.5, -1);
+            aimDirection.normalize();
+            
+            // Apply power and shooting physics
+            const velocity = aimDirection.multiplyScalar(8 + power * 12);
+            
+            // Add some upward arc for realistic basketball shot
+            velocity.y += 3 + power * 2;
+            
+            // Apply wind effect
+            velocity.add(gameState.wind.direction.clone().multiplyScalar(gameState.wind.strength * 0.5));
+            
+            // Set ball physics velocity
+            ballBody.velocity.copy(velocity);
+            
+            gameState.shots++;
+            updateUI();
+            
+            // Reset ball after some time
+            setTimeout(resetBall, 5000);
+        }
+
+        function resetBall() {
+            ballBody.position.set(0, 1.5, 5);
+            ballBody.velocity.set(0, 0, 0);
+            generateWind();
+        }
+
+        function generateWind() {
+            gameState.wind.strength = Math.random() * 1.5 - 0.75; // -0.75 to 0.75
+            gameState.wind.direction = new THREE.Vector3(
+                Math.random() * 2 - 1,
+                0,
+                Math.random() * 0.5 - 0.25
+            ).normalize();
+            
+            updateWindIndicator();
+        }
+
+        function updateWindIndicator() {
+            const windArrow = document.getElementById('windArrow');
+            const windLabel = document.getElementById('windLabel');
+            const windSpeed = document.getElementById('windSpeed');
+            
+            // Update wind direction arrow
+            const angle = Math.atan2(gameState.wind.direction.x, gameState.wind.direction.z) * 180 / Math.PI;
+            windArrow.style.transform = `rotate(${angle}deg)`;
+            
+            // Update wind strength display
+            windSpeed.textContent = Math.abs(gameState.wind.strength).toFixed(1);
+            
+            // Update wind direction label
+            if (Math.abs(gameState.wind.strength) < 0.2) {
+                windLabel.textContent = 'Calm';
+            } else if (gameState.wind.direction.x > 0) {
+                windLabel.textContent = 'Right';
+            } else {
+                windLabel.textContent = 'Left';
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('scoreValue').textContent = gameState.score;
+            document.getElementById('levelValue').textContent = gameState.level;
+            document.getElementById('shotsValue').textContent = gameState.shots;
+            
+            const accuracy = gameState.shots > 0 ? Math.round((gameState.hits / gameState.shots) * 100) : 0;
+            document.getElementById('accuracyValue').textContent = accuracy + '%';
+        }
+
+        function updatePhysics() {
+            physics.step(1/60);
+            
+            // Apply wind to ball during flight
+            if (ballBody.velocity.length() > 0.1) {
+                ballBody.velocity.add(gameState.wind.direction.clone().multiplyScalar(0.001));
+            }
+            
+            // Update basketball visual position from physics
+            basketball.position.copy(ballBody.position);
+            if (ballWireframe) {
+                ballWireframe.position.copy(ballBody.position);
+            }
+            
+            // Check for score (simple distance check) - updated for very close hoop
+            const hoopPosition = new THREE.Vector3(0, 3, 0);
+            const distance = ballBody.position.distanceTo(hoopPosition);
+            if (distance < 0.4 && ballBody.velocity.y < 0 && ballBody.position.y > 2.5) {
+                // Score!
+                gameState.score += 2;
+                gameState.hits++;
+                updateUI();
+                
+                // Visual feedback
+                console.log('SCORE!');
+                
+                // Reset after score
+                setTimeout(resetBall, 1000);
+            }
+            
+            // Update wind particles
+            windParticles.forEach(particle => {
+                particle.position.add(particle.userData.velocity);
+                particle.position.add(gameState.wind.direction.clone().multiplyScalar(0.01));
+                
+                // Reset particles that go too far
+                if (particle.position.length() > 15) {
+                    particle.position.set(
+                        (Math.random() - 0.5) * 20,
+                        Math.random() * 8 + 1,
+                        Math.random() * 15 - 5
+                    );
+                }
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            updatePhysics();
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Loading simulation
+        function simulateLoading() {
+            const progressBar = document.getElementById('loadingProgress');
+            let progress = 0;
+            
+            const loadingInterval = setInterval(() => {
+                progress += Math.random() * 15 + 5;
+                progress = Math.min(progress, 100);
+                progressBar.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(loadingInterval);
+                    setTimeout(initGame, 500);
+                }
+            }, 100);
+        }
+
+        // Start the game
+        simulateLoading();
+    </script>
+</body>
+</html>
